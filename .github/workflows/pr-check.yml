@@ -1,0 +1,30 @@
+name: 6F PR Validation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Check JavaScript and environment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Check both files independently
+        run: |
+          python - <<'PY'
+          import json,subprocess,pathlib
+          files=[pathlib.Path('app/'+name) for name in ('app.js','environments.json')]
+          for f in files:
+              if f.is_symlink() or not f.is_file() or f.stat().st_size>16000: raise SystemExit('Unsupported file')
+          bad=subprocess.run(['node','--check','-'],input=files[0].read_bytes()).returncode
+          try: data=json.loads(files[1].read_text())
+          except ValueError: data=None
+          if data not in [{'environment':'Dev'},{'environment':'Prod'}]:
+              print('::error::Expected environment Dev or Prod')
+              bad=1
+          raise SystemExit(bad)
+          PY

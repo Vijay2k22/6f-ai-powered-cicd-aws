@@ -1,65 +1,46 @@
 name: "🤖 6F | AI Investigation and Recovery"
 on:
-  workflow_dispatch:
-    inputs:
-      test:
-        description: Simulated error (no deployment)
-        type: choice
-        required: true
-        options: [SYNTAX_ERROR, ENVIRONMENT_MISMATCH]
   workflow_run:
-    workflows: ["🚀 6F | Application Deployment"]
+    workflows: ["6F PR Validation"]
     types: [completed]
-    branches: [main]
+  issue_comment:
+    types: [created]
 permissions:
-  actions: read
-  contents: read
+  contents: write
+  pull-requests: write
+  issues: write
   id-token: write
 jobs:
-  investigate:
+  review:
     if: >-
       github.repository == 'Vijay2k22/6f-ai-powered-cicd-aws' &&
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'failure' &&
-       github.event.workflow_run.event == 'workflow_dispatch' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       github.event.workflow_run.path == '.github/workflows/deploy.yml'))
-    name: "🤖 Investigate and validate"
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.path == '.github/workflows/pr-check.yml') ||
+       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+        github.actor == 'Vijay2k22' && startsWith(github.event.comment.body, '/env ')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      AWS_REGION: ${{ vars.AWS_REGION }}
-      HARNESS: ${{ vars.BEDROCK_HARNESS_ARN }}
-      BUCKET: ${{ vars.S3_BUCKET_NAME }}
-      TOPIC: ${{ vars.SNS_TOPIC_ARN }}
+    concurrency: review-${{ github.event.issue.number || github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: refs/heads/main
           persist-credentials: false
-      - name: "🔍 01 · Identify failed validation"
-        id: classify
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/investigate.py identify
-      - name: "🔐 02 · Authenticate to AWS"
-        if: steps.classify.outputs.eligible == 'yes'
+      - name: 🔐 Authenticate
         uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
+          aws-region: ap-southeast-1
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
           allowed-account-ids: '207567780804'
-      - name: "📧 03 · Notify team for real failures"
-        if: steps.classify.outputs.eligible == 'yes' && github.event_name == 'workflow_run'
-        run: python scripts/investigate.py notify
-      - name: "🤖 04 · Request a correction from AgentCore"
-        if: steps.classify.outputs.eligible == 'yes'
+      - name: 🔎 Inspect both files, validate fixes and request review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HARNESS: ${{ vars.BEDROCK_HARNESS_ARN }}
+          BUCKET: ${{ vars.S3_BUCKET_NAME }}
+          TOPIC: ${{ vars.SNS_TOPIC_ARN }}
         run: |
           python -m pip install -q --upgrade boto3
-          python scripts/investigate.py propose
-      - name: "🧪 05 · Validate and show proposed diff"
-        if: steps.classify.outputs.eligible == 'yes'
-        run: python scripts/investigate.py validate
-      - name: "🪣 06 · Save validated investigation to S3"
-        if: steps.classify.outputs.eligible == 'yes'
-        run: aws s3 cp investigation.json "s3://$BUCKET/ai-investigations/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT/investigation.json"
+          python scripts/pr_review.py
