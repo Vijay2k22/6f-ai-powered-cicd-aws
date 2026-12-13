@@ -34,7 +34,7 @@ jobs:
       PROD: ${{ vars.PROD_INSTANCE_ID }}
       ROLE: ${{ vars.AWS_ROLE_ARN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: "🔑 01 · Show exact AWS trust policy"
@@ -42,7 +42,7 @@ jobs:
         run: python scripts/trust.py
       - name: "🔐 02 · Authenticate to AWS"
         id: auth
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
