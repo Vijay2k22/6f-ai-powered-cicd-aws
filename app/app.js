@@ -1,1 +1,1 @@
-console.log("Welcome To 6F Webinar Demo";
+console.log("Welcome To 6F Webinar Demo");
