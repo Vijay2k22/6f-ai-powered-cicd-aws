@@ -44,13 +44,14 @@ if action=='check':
     P('url').write_text(url)
     print(target,instance,url)
 elif action=='mapping':
-    if json.loads(P('app/environments.json').read_text())!={'Dev':'Dev','Prod':'Prod'}:
+    config=json.loads(P('app/environments.json').read_text())
+    if config not in [{'environment':'Dev'},{'environment':'Prod'}]:
         P('failure').write_text('ENVIRONMENT_MISMATCH')
-        sys.exit('Expected Dev → Dev and Prod → Prod')
+        sys.exit('Expected environment Dev or Prod')
 elif action=='package':
     version=P('app/version.txt').read_text().strip()
     assert re.fullmatch(r'v[0-9]+(?:[.][0-9]+){1,2}',version)
-    P('release.json').write_text(json.dumps(dict(version=version,html=P('app/index.html').read_text(),js=P('app/app.js').read_text()),sort_keys=True))
+    P('release.json').write_text(json.dumps(dict(requested=json.loads(P('app/environments.json').read_text())['environment'],version=version,html=P('app/index.html').read_text(),js=P('app/app.js').read_text()),sort_keys=True))
     if target=='Dev':
         put('release.json',prefix+'release.json')
     else:
