@@ -1,0 +1,102 @@
+name: 🤖 6F | AI Investigation and Recovery
+
+run-name: 🤖 Bedrock Agent Connectivity Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  ai-investigation:
+    name: 🤖 AI Agent Investigation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+
+      - name: 🔐 01 - AWS Authentication
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: '207567780804'
+
+      - name: 📦 02 - Install AWS Python SDK
+        run: |
+          python -m pip install --upgrade boto3
+
+      - name: 🤖 03 - Connect to Bedrock AgentCore
+        env:
+          HARNESS_ARN: ${{ vars.BEDROCK_HARNESS_ARN }}
+          REGION: ${{ vars.AWS_REGION }}
+        run: |
+          python <<'PY'
+          import boto3
+          import os
+          import uuid
+
+          client = boto3.client(
+              "bedrock-agentcore",
+              region_name=os.environ["REGION"]
+          )
+
+          prompt = """
+          You are a DevOps AI support agent.
+
+          Analyse the following JavaScript code.
+
+          console.log("Welcome To 6F Webinar Demo";
+
+          Identify the following:
+          1. Error type
+          2. Root cause
+          3. Corrected code
+          4. Recommended solution
+
+          Do not execute any shell commands.
+          Only analyse the supplied code.
+          """
+
+          print("Connecting to Amazon Bedrock AgentCore...")
+
+          response = client.invoke_harness(
+              harnessArn=os.environ["HARNESS_ARN"],
+              runtimeSessionId=str(uuid.uuid4()),
+              messages=[
+                  {
+                      "role": "user",
+                      "content": [{"text": prompt}]
+                  }
+              ]
+          )
+
+          result = ""
+
+          for event in response["stream"]:
+              if "contentBlockDelta" in event:
+                  delta = event["contentBlockDelta"]["delta"]
+                  result += delta.get("text", "")
+
+          if not result.strip():
+              raise RuntimeError("No AI response received")
+
+          print("Bedrock AgentCore connection successful")
+          print("AI Investigation Result")
+          print(result)
+
+          with open("ai-result.txt", "w") as file:
+              file.write(result)
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## 🤖 AI Investigation Result\n\n")
+              summary.write(result)
+
+          PY
+
+      - name: ✅ 04 - Display AI Investigation Result
+        run: |
+          cat ai-result.txt
+          echo "AI connectivity test completed successfully."
