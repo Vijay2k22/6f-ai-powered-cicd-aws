@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>6F Webinar • @@ENV@@</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7ff;color:#10254c;font:16px Arial,sans-serif}header,main{padding:0 6vw}header,nav,section,footer{display:flex;align-items:center;justify-content:space-between}header{height:80px;background:white;border-bottom:1px solid #dfe8fa}b{color:#075cef;font:bold italic 32px Arial;letter-spacing:-2px;margin-right:14px}nav{font-weight:bold}button{cursor:pointer;border:none;border-radius:9px;background:transparent;color:#536589;padding:10px 18px;font-weight:bold}button[aria-pressed=true]{background:#095fed;color:white}aside{background:#eef3fc;border-radius:12px;padding:4px}section{min-height:370px}h1{font-size:clamp(38px,5vw,80px);letter-spacing:-.055em;line-height:1.03;color:#095fed;margin:20px 0}small{font:bold 12px monospace;letter-spacing:1.5px;color:#466185}p,footer{color:#516788;line-height:1.6}svg{width:45%;max-height:390px}article{background:#102957;color:white;padding:26px 3vw;border-radius:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px}article small{color:#accafa}strong{display:block;font-size:22px;margin-top:10px}i{color:#52e5b1;font-style:normal}footer{padding:22px 0;font-size:14px}@media(max-width:700px){section{display:block;padding-top:36px}svg{width:100%}article{grid-template-columns:1fr 1fr}nav{font-size:12px}button{padding:9px}footer{flex-wrap:wrap}}
+</style>
+<header><nav><b>6F</b> Cloud Webinar</nav><b style="font-size:21px;letter-spacing:0;color:@@COLOR@@">@@ENV@@</b></header>
+<main><section><div><small>GITHUB ACTIONS &nbsp; / &nbsp; AWS EC2</small><h1>Welcome To 6F<br>Webinar Demo</h1><p>From code review to a live deployment on AWS.</p></div>
+<svg viewBox="0 0 500 380" role="img" aria-label="Code flows through an automated pipeline to a cloud server">
+<defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#43caff"/><stop offset="1" stop-color="#0743eb"/></linearGradient><pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#bfd6ff"/></pattern></defs>
+<ellipse cx="255" cy="190" rx="238" ry="164" fill="url(#dots)"/>
+<path d="M75 154V270L235 350L440 251V153" stroke="#6a9eff" stroke-width="3" stroke-dasharray="7" fill="none"/>
+<g id="box"><path fill="#153db7" d="M133 202l130 59 131-59v31l-131 60-130-60Z"/><path fill="#106aff" d="M133 202l130 59v32l-130-60Z"/><path fill="url(#blue)" d="M133 202l130-60 131 60-131 60Z"/><circle cx="158" cy="229" r="4" fill="aqua"/><circle cx="173" cy="236" r="4" fill="white"/></g>
+<use href="#box" y="-43"/><use href="#box" y="-86"/>
+<path d="M209 141a39 39 0 1 1 5-78 59 59 0 0 1 113 19 31 31 0 0 1 0 62Z" fill="white" stroke="#9acbff" stroke-width="5"/>
+<path d="M270 121V63m-24 24 24-24 24 24" stroke="#095fed" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="25" y="108" width="102" height="79" rx="19" fill="#102957"/><text x="76" y="159" text-anchor="middle" fill="white" font-family="monospace" font-size="34">&lt;/&gt;</text>
+<circle cx="438" cy="150" r="39" fill="#00b987" stroke="white" stroke-width="6"/><path d="M421 150l12 12 22-25" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/></svg></section>
+<article aria-live="polite"><div><small>ENVIRONMENT</small><strong id="env">@@ENV@@</strong></div><div><small>APP VERSION</small><strong id="ver">@@VERSION@@</strong></div><div><small>EC2 SERVER</small><strong id="host">@@HOST@@</strong></div><div><small>DEPLOYMENT</small><strong><i>✓ Successful</i></strong></div></article>
+<footer><span>GitHub Actions &nbsp; → &nbsp; Amazon S3 &nbsp; → &nbsp; Amazon EC2</span><span>Last deployment · @@DATE@@ IST</span></footer></main>
+<script>@@JS@@</script></html>

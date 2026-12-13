@@ -1,0 +1,77 @@
+name: "🚀 6F | Application Deployment"
+run-name: "${{ inputs.mode }} · ${{ inputs.target }} · @${{ github.actor }}"
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deployment environment
+        type: choice
+        options: [Dev, Prod]
+        required: true
+      mode:
+        description: Action
+        type: choice
+        options: [Check, Deploy]
+        required: true
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: webinar-${{ inputs.target }}
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Vijay2k22/6f-ai-powered-cicd-aws'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    name: "6F · ${{ inputs.target }}"
+    env:
+      TARGET: ${{ inputs.target }}
+      BUCKET: ${{ vars.S3_BUCKET_NAME }}
+      TOPIC: ${{ vars.SNS_TOPIC_ARN }}
+      GROUP: ${{ vars.CLOUDWATCH_LOG_GROUP }}
+      DEV: ${{ vars.DEV_INSTANCE_ID }}
+      PROD: ${{ vars.PROD_INSTANCE_ID }}
+      ROLE: ${{ vars.AWS_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: "🔑 01 · Show exact AWS trust policy"
+        id: stage01
+        run: python scripts/trust.py
+      - name: "🔐 02 · Authenticate to AWS"
+        id: auth
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: '207567780804'
+          retry-max-attempts: 2
+      - name: "☁️ 03 · Check EC2, SSM, S3, SNS and CloudWatch"
+        id: stage03
+        run: python scripts/release.py check
+      - name: "🔍 04 · Validate JavaScript"
+        id: stage04
+        run: node --check app/app.js || { echo SYNTAX_ERROR > failure; exit 1; }
+      - name: "🌍 05 · Validate environment mapping"
+        id: stage05
+        run: python scripts/release.py mapping
+      - name: "📦 06 · Package Dev or verify tested release for Prod"
+        id: stage06
+        if: inputs.mode == 'Deploy'
+        run: python scripts/release.py package
+      - name: "🚀 07 · Deploy to ${{ inputs.target }} via SSM"
+        id: stage07
+        if: inputs.mode == 'Deploy'
+        run: python scripts/release.py deploy
+      - name: "💚 08 · Verify public page and record release"
+        id: stage08
+        if: inputs.mode == 'Deploy'
+        run: python scripts/release.py verify
+      - name: "📧 09 · Archive results and notify team"
+        if: always() && steps.auth.outcome == 'success' && inputs.mode == 'Deploy'
+        env:
+          RESULT: ${{ job.status }}
+          STEPS: ${{ toJSON(steps) }}
+        run: python scripts/release.py report
