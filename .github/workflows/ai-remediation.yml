@@ -1,11 +1,12 @@
 name: "🤖 6F | AI Investigation and Recovery"
 on:
   workflow_run:
-    workflows: ["6F PR Validation"]
+    workflows: ["6F PR Validation", "🚀 6F | Application Deployment"]
     types: [completed]
   issue_comment:
     types: [created]
 permissions:
+  actions: read
   contents: write
   pull-requests: write
   issues: write
@@ -16,10 +17,13 @@ jobs:
       github.repository == 'Vijay2k22/6f-ai-powered-cicd-aws' &&
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' &&
-        github.event.workflow_run.event == 'pull_request' &&
         github.event.workflow_run.head_repository.full_name == github.repository &&
-        github.event.workflow_run.path == '.github/workflows/pr-check.yml') ||
-       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+        ((github.event.workflow_run.event == 'pull_request' &&
+          github.event.workflow_run.path == '.github/workflows/pr-check.yml') ||
+         (github.event.workflow_run.event == 'workflow_dispatch' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.path == '.github/workflows/deploy.yml'))) ||
+       (github.event_name == 'issue_comment' &&
         github.actor == 'Vijay2k22' && startsWith(github.event.comment.body, '/env ')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
